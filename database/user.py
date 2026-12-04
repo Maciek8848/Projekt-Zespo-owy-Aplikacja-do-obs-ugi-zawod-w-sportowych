@@ -2,38 +2,15 @@ from . import _admin
 from ._admin import statusCode
 import sqlite3
 
-def add(login:str, password:str) -> statusCode:
+def add(login:str, name:str, password:str) -> tuple[int, statusCode]:
     login = _admin.parseStr(login)
+    name = _admin.parseStr(name)
     password = _admin.parseStr(password)
 
-    conn = sqlite3.connect(_admin.databaseName)
-    cursor = conn.cursor()
+    return _admin.add("user", ["login", "password", "name"],[login,password,name])
 
-    retCode = statusCode.SUCCESS
-    try:
-        cursor.execute(
-            "INSERT INTO user (login, password, name) VALUES (?, ?, ?)",
-            (login, password, login)
-        )
-        conn.commit()
-    except sqlite3.IntegrityError as e:
-        conn.rollback()
-        if not e.sqlite_errorname == "SQLITE_CONSTRAINT_UNIQUE": raise
-        retCode = statusCode.EXIT
-
-    conn.close()
-
-    return retCode
-
-def getId(login:str) -> int:
-    login = _admin.parseStr(login)
-    return _admin.getId("user", "login", login)
-
-def get(ids:list[int]|None, login:bool=True, name:bool=True) -> list:
-    colm=[]
-    if(login): colm.append("login")
-    if(name): colm.append("name")
-    return _admin.get("user", ids, colm)
+def get(id:int) -> list:
+    return _admin.get("user", id, ["login", "name"])
 
 def delete(id:int) -> statusCode:
     return _admin.delete("user", id)
@@ -77,7 +54,7 @@ def verify(login:str, password:str) -> tuple[bool, statusCode]:
         if userData: 
             retStat = password == userData[0]
         else:
-            retCode = statusCode.NOT_EXIT
+            retCode = statusCode.NOT_EXIST
 
     except Exception as e:
         print(e)
