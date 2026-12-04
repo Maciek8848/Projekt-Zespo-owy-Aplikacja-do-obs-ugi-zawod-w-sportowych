@@ -33,7 +33,7 @@ def get_tournament(tournament_id): #-> turniej o podanym id  albo  None jeśli n
 # add_tournament(name, format, state) - tworzy w bazie nowy turniej -> utworzony turniej
 def add_tournament(name:str, format:str, state:str, participant_type:str):
     i = tournament.add(name, format, state, participant_type)
-    return get_tournament(i)
+    return get_tournament(i[0])
 
 def update_tournament(tournament_id, **fields):
     tournament.alter(tournament_id, **fields)
