@@ -8,8 +8,8 @@ CREATE TABLE user (
 );
 
 CREATE TABLE team (
-    id      INTEGER PRIMARY KEY,
-    name    TEXT UNIQUE
+    id   INTEGER PRIMARY KEY,
+    name TEXT UNIQUE
 );
 
 CREATE TABLE team_user (
@@ -20,6 +20,55 @@ CREATE TABLE team_user (
     FOREIGN KEY(id_team) REFERENCES team(id)
     UNIQUE (id_user, id_team)
 );
+
+CREATE TABLE tournament (
+    id               INTEGER PRIMARY KEY,
+    name             TEXT UNIQUE,
+    format           TEXT,
+    state            TEXT,
+    current_round    INTEGER,
+    participant_type TEXT CHECK (participant_type in ("user", "team"))
+);
+
+CREATE TABLE tournament_user (
+    id_tournament INTEGER 
+    id_user       INTEGER
+    FOREIGN KEY(id_tournament) REFERENCES tournament(id)
+    FOREIGN KEY(id_user)       REFERENCES user(id)
+    UNIQUE (id_user, id_tournament)
+);
+
+CREATE TABLE tournament_team (
+    id_tournament INTEGER 
+    id_team       INTEGER
+    FOREIGN KEY(id_tournament) REFERENCES tournament(id)
+    FOREIGN KEY(id_team)       REFERENCES team(id)
+    UNIQUE (id_team, id_tournament)
+);
+
+CREATE TRIGGER validate_tournament_user
+BEFORE INSERT ON tournament_user
+FOR EACH ROW
+WHEN (
+    SELECT participant_type
+    FROM tournament
+    WHERE id = NEW.id_tournament
+) != 'user'
+BEGIN
+    SELECT RAISE(ABORT, 'Tournament accepts teams, not users');
+END;
+
+CREATE TRIGGER validate_tournament_team
+BEFORE INSERT ON tournament_team
+FOR EACH ROW
+WHEN (
+    SELECT participant_type
+    FROM tournament
+    WHERE id = NEW.id_tournament
+) != 'team'
+BEGIN
+    SELECT RAISE(ABORT, 'Tournament accepts users, not teams');
+END;
 
 CREATE TRIGGER delete_team
 AFTER DELETE ON team

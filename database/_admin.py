@@ -9,8 +9,8 @@ databaseName = BASE_DIR / "database.db"
 class statusCode(Enum):
     SUCCESS=0
     FAIL=1
-    EXIT=2
-    NOT_EXIT=3
+    EXIST=2
+    NOT_EXIST=3
 
 # databaseName = "./database/database.db"
 
@@ -50,6 +50,28 @@ def printAll():
     conn.commit()
     conn.close()
 
+def add(table:str, colm:list, val:list):
+    conn = sqlite3.connect(databaseName)
+    cursor = conn.cursor()
+
+    retCode = statusCode.SUCCESS
+    newId = 0
+    try:
+        conn.execute("PRAGMA foreign_keys = ON")
+        query = f"INSERT INTO {table} ({','.join(colm)}) VALUES ({','.join(['?']*len(colm))})"
+        cursor.execute(query, val)
+        newId = cursor.lastrowid
+        conn.commit()
+    except sqlite3.IntegrityError as e:
+        conn.rollback()
+        if e.sqlite_errorname == "SQLITE_CONSTRAINT_UNIQUE": retCode = statusCode.EXIST
+        elif e.sqlite_errorname == "SQLITE_CONSTRAINT_FOREIGNKEY": retCode = statusCode.NOT_EXIST
+        else: raise
+    finally:
+        conn.close()
+
+    return newId, retCode
+
 def alter(table:str, id:int, colm:list, val:list)->statusCode:
     if len(colm) != len(val):
         raise ValueError("colm i val nie maja takiej samej długości")
@@ -63,14 +85,14 @@ def alter(table:str, id:int, colm:list, val:list)->statusCode:
     try:
         cursor.execute(query, val)
         if cursor.rowcount == 0:
-            retCode = statusCode.NOT_EXIT
+            retCode = statusCode.NOT_EXIST
         elif cursor.rowcount > 1:
             raise Exception("były duplikaty, jakoś")
         conn.commit()
     except sqlite3.IntegrityError as e:
         conn.rollback()
         if not e.sqlite_errorname == "SQLITE_CONSTRAINT_UNIQUE": raise
-        retCode = statusCode.EXIT
+        retCode = statusCode.EXIST
     except Exception as e:
         conn.rollback()
         raise
@@ -79,20 +101,24 @@ def alter(table:str, id:int, colm:list, val:list)->statusCode:
 
     return retCode
 
-def getId(table:str, colm:str , login):
+def get(table:str, id:int, colm:list[str]) -> list:
+    find = []
+    values = []
+
     conn = sqlite3.connect(databaseName)
     cursor = conn.cursor()
 
-    query = f"SELECT id FROM {table} WHERE {colm}=?"
-    cursor.execute(query, (login,))
+    colm = ["id"]+colm
+    query = f"SELECT {','.join(colm)} FROM {table} WHERE id=?" # id jak narazie zostaje dla table
+
+    cursor.execute(query, values)
     data = cursor.fetchone()
 
     conn.close()
 
-    if(data is None): return None
-    return data[0]
+    return data
 
-def get(table:str, ids:list[int]|None, colm:list[str]) -> list:
+def getList(table:str, ids:list[int]|None, colm:list[str]) -> list:
     find = []
     values = []
 
@@ -128,7 +154,7 @@ def delete(table:str, id:int):
         )
 
         if cursor.rowcount == 0:
-            retCode = statusCode.NOT_EXIT
+            retCode = statusCode.NOT_EXIST
         elif cursor.rowcount > 1:
             raise Exception("były duplikaty, jakoś")
 

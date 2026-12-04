@@ -9,6 +9,7 @@ class permition(Enum):
     EDIT = 1
     OWNER = 2
 
+# TODO kiedyś popracić na wersjie z _admin
 def add(name:str, owner_id:int) -> statusCode:
     name = _admin.parseStr(name)
 
@@ -32,22 +33,16 @@ def add(name:str, owner_id:int) -> statusCode:
         conn.commit()
     except sqlite3.IntegrityError as e:
         conn.rollback()
-        if e.sqlite_errorname == "SQLITE_CONSTRAINT_UNIQUE": retCode = statusCode.EXIT
-        elif e.sqlite_errorname == "SQLITE_CONSTRAINT_FOREIGNKEY": retCode = user.statusCode.NOT_EXIT
+        if e.sqlite_errorname == "SQLITE_CONSTRAINT_UNIQUE": retCode = statusCode.EXIST
+        elif e.sqlite_errorname == "SQLITE_CONSTRAINT_FOREIGNKEY": retCode = user.statusCode.NOT_EXIST
         else: raise
     finally:
         conn.close()
 
     return retCode
 
-def getId(name:str) -> int:
-    name = _admin.parseStr(name)
-    return _admin.getId("team", "name", name)
-
-def get(ids:list[int]|None, name:bool=True) -> list:
-    colm=[]
-    if(name): colm.append("name")
-    return _admin.get("team", ids, colm)
+def get(ids:int) -> list:
+    return _admin.get("team", id, ["name"])
 
 def delete(id:int) -> statusCode:
     return _admin.delete("team", id)
@@ -84,8 +79,8 @@ def add_user(id_team:int, id_user:list[int]) -> statusCode:
         conn.commit()
     except sqlite3.IntegrityError as e:
         conn.rollback()
-        if e.sqlite_errorname == "SQLITE_CONSTRAINT_FOREIGNKEY": retCode = statusCode.NOT_EXIT
-        elif e.sqlite_errorname == "SQLITE_CONSTRAINT_UNIQUE": retCode = statusCode.EXIT
+        if e.sqlite_errorname == "SQLITE_CONSTRAINT_FOREIGNKEY": retCode = statusCode.NOT_EXIST
+        elif e.sqlite_errorname == "SQLITE_CONSTRAINT_UNIQUE": retCode = statusCode.EXIST
         else: raise
     finally:
         conn.close()
