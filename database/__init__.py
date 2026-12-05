@@ -37,3 +37,13 @@ def add_tournament(name:str, format:str, state:str, participant_type:str):
 
 def update_tournament(tournament_id, **fields):
     tournament.alter(tournament_id, **fields)
+
+def add_participant(tournament_id, player_id):
+    tournament.add_participant(tournament_id, player_id)
+
+def get_participants(tournament_id):
+    l = tournament.get_participants(tournament_id)
+    return [
+        {"id":id, "name":name} 
+        for id, name in l
+    ]

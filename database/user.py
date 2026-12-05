@@ -9,7 +9,7 @@ def add(login:str, name:str, password:str) -> tuple[int, statusCode]:
 
     return _admin.add("user", ["login", "password", "name"],[login,password,name])
 
-def get(id:int) -> list:
+def get(id:int) -> tuple:
     return _admin.get("user", id, ["login", "name"])
 
 def delete(id:int) -> statusCode:

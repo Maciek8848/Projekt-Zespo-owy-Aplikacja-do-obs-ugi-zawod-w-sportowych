@@ -41,7 +41,7 @@ def add(name:str, owner_id:int) -> statusCode:
 
     return retCode
 
-def get(ids:int) -> list:
+def get(ids:int) -> tuple:
     return _admin.get("team", id, ["name"])
 
 def delete(id:int) -> statusCode:
