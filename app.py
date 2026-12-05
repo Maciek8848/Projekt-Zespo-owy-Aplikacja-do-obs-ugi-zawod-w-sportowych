@@ -22,6 +22,30 @@ class TournamentService:
         if tournament is None:
             raise Exception(f"Turniej o id={tournament_id} nie istnieje w bazie danych.")
         return tournament
+    
+    def _get_match_or_raise(self, match_id):
+        match = self.db.get_match(match_id)
+        if match is None:
+            raise Exception(f"Mecz o id={match_id} nie istnieje.")
+        return match
+
+    def _require_state(self, tournament_id, state):
+        tournament = self._get_tournament_or_raise(tournament_id)
+        if tournament["state"] != state:
+            raise Exception(f"Próbowano wykonać operację niedozwoloną podczas stanu turnieju <{state}>.")
+        return tournament
+
+    def _require_players(self, tournament_id):
+        players = self.db.get_participants(tournament_id)
+        if len(players) == 0:
+            raise Exception("Nie można rozpocząć turnieju bez zawodników.")
+        return players
+
+    def _require_registrable_player(self, tournament_id, player_id):
+        if self.db.get_player(player_id) is None:
+            raise Exception(f"Zawodnik/drużyna o id={player_id} nie istnieje w bazie danych.")
+        if any(p["id"] == player_id for p in self.db.get_participants(tournament_id)):
+            raise Exception("Zawodnik/drużyna jest już zapisany do tego turnieju.")
 
 
     def create_tournament(self, name, format):
@@ -32,42 +56,27 @@ class TournamentService:
         return self.db.add_tournament(name, format, STATE_REGISTRATION)
 
     def register_player(self, tournament_id, player_id):
-        tournament = self._get_tournament_or_raise(tournament_id)
-        if tournament["state"] != STATE_REGISTRATION:
-            raise Exception("Nie można zapisywać się do turnieju, który już wystartował.")
-        if self.db.get_player(player_id) is None:
-            raise Exception(f"Zawodnik/drużyna o id={player_id} nie istnieje w bazie danych.")
-        if any(p["id"] == player_id for p in self.db.get_participants(tournament_id)):
-            raise Exception("Zawodnik/drużyna jest już zapisany do tego turnieju.")
+        self._require_state(tournament_id, STATE_REGISTRATION)
+        self._require_registrable_player(tournament_id, player_id)
         self.db.add_participant(tournament_id, player_id)
 
     def start_tournament(self, tournament_id):
-        tournament = self._get_tournament_or_raise(tournament_id)
-        if tournament["state"] != STATE_REGISTRATION:
-            raise Exception("Turniej już wystartował lub się zakończył.")
-        players = self.db.get_participants(tournament_id)
-        if len(players) == 0:
-            raise Exception("Nie można rozpocząć turnieju bez zawodników.")
+        tournament = self._require_state(tournament_id, STATE_REGISTRATION)
+        players = self._require_players(tournament_id)
         round_generator = self.round_generators[tournament["format"]]
         next_round_matches = round_generator(players, [], 1)
         self.db.add_matches(tournament_id, next_round_matches)
         return self.db.update_tournament(tournament_id, state=STATE_IN_PROGRESS, current_round=1)
 
     def submit_result(self, match_id, scores):
-        match = self.db.get_match(match_id)
-        if match is None:
-            raise Exception(f"Mecz o id={match_id} nie istnieje.")
-        tournament = self._get_tournament_or_raise(match["tournament_id"])
-        if tournament["state"] != STATE_IN_PROGRESS:
-            raise Exception("Wyniki można wpisywać tylko w trwającym turnieju.")
+        match = self._get_match_or_raise(match_id)
+        self._require_state(match["tournament_id"], STATE_IN_PROGRESS)
         if match["finished"]:
             raise Exception("Wynik tego meczu został już wpisany.")
         return self.db.save_result(match_id, scores)
 
     def advance_round(self, tournament_id):
-        tournament = self._get_tournament_or_raise(tournament_id)
-        if tournament["state"] != STATE_IN_PROGRESS:
-            raise Exception("Turniej nie jest w trakcie.")
+        tournament = self._require_state(tournament_id, STATE_IN_PROGRESS)
         matches = self.db.get_matches(tournament_id)
         current_round = tournament["current_round"]
         for m in matches:
