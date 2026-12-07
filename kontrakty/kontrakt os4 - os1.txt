@@ -1,4 +1,4 @@
-Wersja 1.0
+Wersja 1.1
 
 Legenda:
 nazwa_metody(podawane_parametry) - co_robi -> co_ma_zwracać
@@ -29,11 +29,12 @@ zwracany mecz ma być słownikiem posiadającym co najmniej pola:
     "finished" - True/False czy został już zapisany wynik meczu
 }
 
-podawany matchups to lista metchup, gdzie metchup to słownik o polach
+matchups - lista podawana do metody add_matches, gdzie pojedynczy metchup to słownik o polach:
 {
     "round" - numer rundy
     "player_ids" - lista id wszystkich uczestników mających brać udział w tym meczu
 }
+*to tylko obiekt pomocniczy (niezapisywany w bazie!), zawierający część danych potrzebnych do utworzenia meczu. Patrz: mocks/database_mock/add_matches()
 
 
 Metody:
