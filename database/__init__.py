@@ -1,8 +1,10 @@
 from . import user
 from . import team
 from . import tournament
+from . import math
 from ._admin import statusCode
 from ._admin import reset
+import sqlite3
 
 # Musisz zmienieć us siebie bo login i password musi być
 # ta funkcja przykrywa wszyskie błędy None, 
@@ -47,3 +49,74 @@ def get_participants(tournament_id):
         {"id":id, "name":name} 
         for id, name in l
     ]
+
+# add_matches(tournament_id, matchups) - zapisuje w bazie nowe mecze, tworzone na podstawnie kolejnych matchup z matchups[] -> nic
+def add_matches(tournament_id, matchups):
+    for m in matchups:
+        math_id, _ = math.add(tournament_id, m["round"])
+        math.add_participant(math_id, m["player_ids"])
+
+def get_matches(tournament_id) -> list[dict]:
+    retList = []
+    with sqlite3.connect(_admin.databaseName) as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT id, id_tournament, round, finished
+            FROM match WHERE id_tournament = ?;
+            """, 
+            [tournament_id]
+        )
+        for m in cursor.fetchone():
+            cursor.execute(
+                """
+                SELECT id_participant, score
+                FROM match_list WHERE id_match = ?;
+                """, 
+                [m[0]]
+            )
+            data = cursor.fetchall()
+            retList.append(
+                {
+                    "id": m[0],
+                    "tournament_id": m[1],
+                    "round": m[2],
+                    "player_ids": [i[0] for i in data],
+                    "scores": [i[1] for i in data],
+                    "finished": m[3]
+                }
+            )
+    return retList
+
+def get_match(match_id):
+    retList = []
+    with sqlite3.connect(_admin.databaseName) as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT id, id_tournament, round, finished
+            FROM match WHERE id = ?;
+            """, 
+            [match_id]
+        )
+        m = cursor.fetchone()
+        cursor.execute(
+            """
+            SELECT id_participant, score
+            FROM match_list WHERE id_match = ?;
+            """, 
+            [m[0]]
+        )
+        data = cursor.fetchall()
+        retList ={
+            "id": m[0],
+            "tournament_id": m[1],
+            "round": m[2],
+            "player_ids": [i[0] for i in data],
+            "scores": [i[1] for i in data],
+            "finished": m[3]
+        }
+        return retList
+
+def save_result(match_id, scores):
+    pass
