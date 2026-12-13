@@ -39,18 +39,18 @@ CREATE TABLE tournament_user (
 );
 
 CREATE TABLE tournament_team (
-    id_tournament INTEGER 
-    id_team       INTEGER
-    FOREIGN KEY(id_tournament) REFERENCES tournament(id)
-    FOREIGN KEY(id_team)       REFERENCES team(id)
+    id_tournament INTEGER,
+    id_team       INTEGER,
+    FOREIGN KEY(id_tournament) REFERENCES tournament(id),
+    FOREIGN KEY(id_team)       REFERENCES team(id),
     UNIQUE (id_team, id_tournament)
 );
 
 CREATE TABLE match (
     id            INTEGER PRIMARY KEY,
     id_tournament INTEGER,
-    finished      BOOLEAN DEFAULT FALSE
-    round         INTEGER
+    finished      BOOLEAN DEFAULT FALSE,
+    round         INTEGER,
     FOREIGN KEY(id_tournament) REFERENCES tournament(id)
 );
 
@@ -58,7 +58,7 @@ CREATE TABLE match_list (
     id_match       INTEGER,
     id_participant INTEGER, -- !!! niebezbieczne python musi zabezpieczyć to
     score          REAL DEFAULT 0.0,
-    FOREIGN KEY(id_match) REFERENCES match(id)
+    FOREIGN KEY(id_match) REFERENCES match(id),
     UNIQUE (id_match, id_participant)
 );
 

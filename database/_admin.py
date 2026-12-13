@@ -46,6 +46,8 @@ def printAll():
     printTalble("user",cursor)
     printTalble("team",cursor)
     printTalble("team_user",cursor)
+    printTalble("team_user",cursor)
+    printTalble("team_user",cursor)
 
     conn.commit()
     conn.close()
@@ -102,16 +104,13 @@ def alter(table:str, id:int, colm:list, val:list)->statusCode:
     return retCode
 
 def get(table:str, id:int, colm:list[str]) -> list:
-    find = []
-    values = []
-
     conn = sqlite3.connect(databaseName)
     cursor = conn.cursor()
 
     colm = ["id"]+colm
     query = f"SELECT {','.join(colm)} FROM {table} WHERE id=?" # id jak narazie zostaje dla table
 
-    cursor.execute(query, values)
+    cursor.execute(query, [id])
     data = cursor.fetchone()
 
     conn.close()
